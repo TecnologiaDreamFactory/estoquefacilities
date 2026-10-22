@@ -10,7 +10,7 @@
 !/.yarn/versions/
 
 # Generated builds and framework state
-/dist/
+# dist/ é versionado: contém o front estático servido pela Vercel
 /.next/
 /.vinext/
 /out/
