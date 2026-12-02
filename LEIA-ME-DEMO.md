@@ -4,7 +4,7 @@ Execute `Iniciar demonstracao.cmd` e acesse http://localhost:4173.
 
 A aplicação está em `dist/`. Não exige instalação de dependências. O Node portátil está em `C:\repositorios\tools\node-v22.16.0-win-x64`.
 
-- Dados de exemplo e alterações são salvos apenas no localStorage deste navegador e nesta origem. Não são compartilhados com outras pessoas. Limpar os dados do navegador remove os registros.
+- Movimentações, Consumo e Compras usam dados de exemplo salvos apenas no localStorage deste navegador e nesta origem. Não são compartilhados com outras pessoas. Limpar os dados do navegador remove esses registros.
 - O acesso exige login (veja "Login, perfis e área de admin" abaixo). O papel do usuário (admin, editor ou leitor) vem do banco.
 - Admin cadastra e edita produtos, parâmetros e movimentações. Editor registra movimentações. Leitor consulta e exporta sugestões.
 - Movimentações, Consumo e Compras ainda usam o localStorage. Só o estoque por setor, os usuários e o histórico ficam no banco.
@@ -16,7 +16,7 @@ A aplicação está em `dist/`. Não exige instalação de dependências. O Node
 
 Validação: `node test-demo.mjs`. Para recomeçar, use o perfil Admin em Perfis de acesso → Restaurar dados de exemplo.
 
-O restante do diretório mantém o modelo inicial do Sites; a demonstração utiliza somente `dist/`, `serve-demo.mjs` e seu iniciador. Não há publicação remota.
+O restante do diretório mantém o modelo inicial do Sites. A aplicação usa somente `dist/`, `serve-demo.mjs` e seu iniciador, além do banco descrito abaixo. A publicação está descrita em "Publicação" no fim deste arquivo.
 
 ## Estoque por setor (Recepção, Copa, Rooftop) · banco de dados
 
@@ -79,5 +79,34 @@ O visual segue o style guide de df.trestech.com.br: fonte Outfit, cores `#0d0e12
 - As animações estão em `dist/fx.js` e usam GSAP 3.15 com ScrollTrigger e Lenis 1.3. As bibliotecas ficam em `dist/vendor/`, então funcionam sem internet.
 - Se o sistema estiver com "reduzir movimento" ligado ou se as bibliotecas não carregarem, a interface aparece sem animação.
 - O Lenis suaviza só a rolagem por mouse ou trackpad. No celular, a rolagem continua nativa.
-- **Até 960 px:** o menu lateral vira uma gaveta e aparece uma barra de atalhos no rodapé.
+- **Até 960 px:** o menu lateral vira uma gaveta, aberta pelo botão de hambúrguer no topo. Não há barra no rodapé.
 - **Até 720 px:** as tabelas viram cartões e o formulário abre como folha inferior.
+- A favicon e os ícones de tela inicial ficam em `dist/icons/` e foram gerados a partir de `lib/logo1.png`.
+
+## Navegação e listas
+
+- **Menu lateral (desktop):** o botão com a seta, ao lado da logo, recolhe o menu para a esquerda. Recolhido, o menu mostra só os ícones, e o nome de cada um aparece num balão ao passar o mouse. A escolha fica salva no navegador.
+- **Estoque em sanfona:** a seta ao lado de "Estoque" abre e fecha a lista de setores. Ao entrar num setor, a lista abre sozinha.
+- **Paginação:** toda lista mostra 20 registros por página, com os botões ‹ 1 2 3 › abaixo dela. Editar um saldo mantém a página atual. Buscar ou filtrar volta para a página 1. O código fica em `dist/lists.js`.
+- **Busca:** toda lista com mais de 5 registros tem um campo de busca. A busca ignora acentos e maiúsculas e procura em todas as colunas. No Estoque e nos setores vale a busca própria da página.
+- **Busca no Histórico:** o Histórico carrega 60 registros por vez, pelo botão "carregar mais", e a busca procura só no que já foi carregado.
+
+## Publicação
+
+- **Site:** https://estoque-facilities-phi.vercel.app. É um projeto da Vercel na conta tecnologiadreamfactory, publicado a partir de `dist/`. É estático: só os arquivos da tela, sem banco nem login.
+- **Código:** https://github.com/TecnologiaDreamFactory/estoquefacilities. As mudanças estão no pull request #1 (ramo `estoque-setores-admin`) e ainda precisam ser juntadas ao `main`. O repositório é público. A pasta `planilhas/` não foi enviada, mas o `supabase/seed.sql` contém a lista de materiais.
+- **Vercel e GitHub não estão ligados:** juntar o PR não atualiza o site. Para publicar de novo, envie o conteúdo de `dist/` com `npx vercel deploy --prod`. Outra opção é ligar o repositório ao projeto da Vercel, para que cada mudança no `main` publique o site sozinha.
+
+### Pendente: subir o banco
+
+Enquanto o banco não for publicado, **o login não funciona no site da Vercel**: o pedido para `/auth/v1` recebe 404. O login só funciona no ambiente local, com o Docker e o `serve-demo.mjs` rodando.
+
+Para conectar:
+
+1. Criar o projeto no Supabase. Anote a URL (`https://<ref>.supabase.co`) e a chave anon.
+2. Aplicar `supabase/migrations/*.sql` em ordem e depois `supabase/seed.sql`.
+3. Em Authentication → Providers, desligar o cadastro público.
+4. Criar o primeiro admin no SQL Editor com `criar_usuario_interno` (veja "Login, perfis e área de admin").
+5. Preencher `url` e `anonKey` em `dist/config.js`. Nunca use a chave service_role.
+6. Publicar de novo na Vercel e testar o login no site.
+7. Depois, levar Movimentações, Consumo e Compras do localStorage para o banco.
