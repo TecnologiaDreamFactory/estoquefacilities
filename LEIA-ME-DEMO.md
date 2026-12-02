@@ -1,12 +1,13 @@
-# Facilities · demonstração local
+﻿# Facilities · demonstração local
 
 Execute `Iniciar demonstracao.cmd` e acesse http://localhost:4173.
 
 A aplicação está em `dist/`. Não exige instalação de dependências. O Node portátil está em `C:\repositorios\tools\node-v22.16.0-win-x64`.
 
 - Dados de exemplo e alterações são salvos apenas no localStorage deste navegador e nesta origem. Não são compartilhados com outras pessoas. Limpar os dados do navegador remove os registros.
-- O seletor de perfil simula admin, editor e leitor. Não representa autenticação nem segurança para produção.
+- O acesso exige login (veja "Login, perfis e área de admin" abaixo). O papel do usuário (admin, editor ou leitor) vem do banco.
 - Admin cadastra e edita produtos, parâmetros e movimentações. Editor registra movimentações. Leitor consulta e exporta sugestões.
+- Movimentações, Consumo e Compras ainda usam o localStorage. Só o estoque por setor, os usuários e o histórico ficam no banco.
 - Os saldos são calculados pelo histórico. Saídas que deixariam saldo negativo, inclusive retroativamente, são bloqueadas.
 - O custo unitário da saída fica guardado no movimento. Gasto = quantidade × custo da saída. O valor do estoque usa o custo de referência do cadastro; esta demonstração não implementa custeio contábil por lote.
 - A quinzena é 1–15 ou 16–último dia. Mês e ano seguem o calendário. A média diária divide o consumo pelos dias corridos decorridos, incluindo hoje e dias sem consumo. Datas atuais usam America/Sao_Paulo.
@@ -16,3 +17,67 @@ A aplicação está em `dist/`. Não exige instalação de dependências. O Node
 Validação: `node test-demo.mjs`. Para recomeçar, use o perfil Admin em Perfis de acesso → Restaurar dados de exemplo.
 
 O restante do diretório mantém o modelo inicial do Sites; a demonstração utiliza somente `dist/`, `serve-demo.mjs` e seu iniciador. Não há publicação remota.
+
+## Estoque por setor (Recepção, Copa, Rooftop) · banco de dados
+
+Em **Estoque** há três módulos: Estoque Recepção, Estoque Copa e Estoque Rooftop. Eles seguem as colunas da planilha `planilhas/Lista Materiais copa, limpeza e escritório.xlsx`: Material, Referência e Quantidade mensal. Cada item também tem saldo atual, quantidade a comprar e observação. Esses dados ficam no banco, não no localStorage.
+
+- Recepção: aba "recepção" (15 itens). Copa: aba "copa e limpeza" (49 itens). Rooftop: não há aba na planilha, então o setor começa vazio.
+- A comprar = max(quantidade mensal − saldo atual, 0). Itens sob demanda ficam fora desse cálculo.
+
+**Banco local (Docker):** `docker compose up -d --build`
+- Postgres (imagem do Supabase): `postgresql://postgres:postgres@127.0.0.1:54330/postgres`
+- API REST (PostgREST, a mesma API do Supabase): `http://127.0.0.1:54331`
+- Autenticação (GoTrue, o mesmo serviço do Supabase Auth): `http://127.0.0.1:54332`
+- O `serve-demo.mjs` encaminha `/rest/v1/*` e `/auth/v1/*` para esses serviços. Por isso o app usa os mesmos caminhos do Supabase e o navegador fala só com `http://localhost:4173`.
+- Se a página for aberta por outro servidor local (Live Server do VS Code, por exemplo), o app usa a API em `http://127.0.0.1:4173`. Por isso o `serve-demo.mjs` precisa estar rodando mesmo nesse caso.
+- Para zerar o banco e recarregar a planilha: `docker compose down -v && docker compose up -d --build`. Depois disso, crie o primeiro admin de novo (veja abaixo).
+- Se a planilha mudar, gere o seed de novo com `python scripts/gerar-seed-planilha.py` (requer `pip install openpyxl`). Também é possível importar pela área de admin.
+
+**Supabase:**
+1. Aplique `supabase/migrations/*.sql` em ordem e depois `supabase/seed.sql` (com `supabase db push` ou pelo SQL Editor).
+2. Em `dist/config.js`, preencha `url: 'https://<ref>.supabase.co'` (sem `/rest/v1`) e `anonKey` com a chave anon do projeto. Nunca coloque a chave service_role no app.
+3. Em Authentication → Providers, desligue o cadastro público ("Allow new users to sign up"). Os usuários são criados pela área de admin.
+4. Crie o primeiro admin no SQL Editor (veja abaixo).
+
+## Login, perfis e área de admin
+
+O login usa o Supabase Auth (GoTrue no Docker local). A sessão fica salva no navegador e é renovada automaticamente.
+
+**Primeiro admin** (SQL Editor do Supabase, ou `docker exec -it estoquefacilities-db psql -U supabase_admin -d postgres` no local):
+
+```sql
+select public.criar_usuario_interno('voce@empresa.com', 'uma-senha-forte', 'Seu nome', 'admin');
+```
+
+Essa função só pode ser chamada direto no banco, não pela API.
+
+**Usuários de teste do Docker local:** `admin@facilities.local` e `editor@facilities.local`, ambos com a senha `Facilities@2026`. O editor tem acesso só à Copa. Troque essas senhas, ou exclua os usuários, antes de usar o ambiente com outras pessoas.
+
+**Papéis:**
+- **Admin:** vê todos os setores e a área de admin.
+- **Editor:** vê só os setores liberados para ele. Pode alterar apenas o saldo atual e a observação dos itens.
+- **Leitor:** só consulta os setores liberados.
+- Um usuário inativo ou sem perfil consegue entrar, mas vê uma tela de acesso bloqueado.
+
+Essas regras são aplicadas no banco por RLS e triggers, não só na interface. O banco também impede remover ou rebaixar o último admin ativo.
+
+**Área de admin** (menu Administração, visível só para admins):
+- **Usuários:** criar, editar nome e papel, ativar ou desativar, definir os setores de cada usuário, trocar a senha (isso encerra as sessões abertas do usuário) e excluir.
+- **Setores:** criar, renomear, escolher ícone, reordenar, ativar ou desativar. Só é possível excluir um setor sem itens. Os setores ativos aparecem no menu Estoque.
+- **Importar planilha:** aceita `.xlsx` ou `.csv`. Você escolhe a aba e o setor de destino e vê uma prévia com itens novos, atualizados e fora da planilha. A importação não altera o saldo atual dos itens que já existem. Remover os itens que estão fora da planilha é opcional.
+- **Histórico:** mostra cada alteração em itens, setores e usuários, com autor, data e campos alterados. Dá para filtrar por tabela e por setor.
+
+## Tema claro e escuro
+
+O botão de sol e lua, no topo e na tela de login, alterna o tema com uma transição circular. O tema padrão é o claro. A escolha fica salva no navegador.
+
+## Visual e movimento
+
+O visual segue o style guide de df.trestech.com.br: fonte Outfit, cores `#0d0e12`, `#5d6c7b` e `#0099ef`, gradiente `19deg #00c2ff → #0047ff`, títulos em minúsculas e botões em pílula.
+
+- As animações estão em `dist/fx.js` e usam GSAP 3.15 com ScrollTrigger e Lenis 1.3. As bibliotecas ficam em `dist/vendor/`, então funcionam sem internet.
+- Se o sistema estiver com "reduzir movimento" ligado ou se as bibliotecas não carregarem, a interface aparece sem animação.
+- O Lenis suaviza só a rolagem por mouse ou trackpad. No celular, a rolagem continua nativa.
+- **Até 960 px:** o menu lateral vira uma gaveta e aparece uma barra de atalhos no rodapé.
+- **Até 720 px:** as tabelas viram cartões e o formulário abre como folha inferior.
