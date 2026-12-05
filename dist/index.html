@@ -1,35 +1,5 @@
-﻿<!doctype html>
-<html lang="pt-BR" class="signed-out"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="color-scheme" content="light dark"><title>Facilities · Controle de estoque</title>
-<script>try{if(localStorage.getItem('df-theme')==='dark')document.documentElement.dataset.theme='dark';if(localStorage.getItem('df-side')==='0')document.documentElement.classList.add('side-collapsed')}catch(e){}</script>
-<link rel="preload" href="assets/outfit-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="vendor/lenis.css"><link rel="stylesheet" href="style.css"></head>
-<body>
-<section id="login" aria-labelledby="login-title">
-  <div class="login-art"><div class="orbit" aria-hidden="true"><b></b><b></b><b></b></div>
-    <a class="brand brand--light" href="#painel"><span class="mark" aria-hidden="true"><i></i><i></i></span><span class="brand-name"><b>dream</b>factory</span></a>
-    <div class="login-art-copy"><div class="eyebrow">facilities · controle de estoque</div><h2>estoque sem surpresa.</h2><p>Recepção, copa e rooftop no mesmo lugar. Saldos, reposição e histórico com o acesso certo para cada pessoa.</p></div>
-  </div>
-  <div class="login-panel">
-    <button type="button" class="theme-toggle login-theme" data-theme-toggle aria-label="Usar tema escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="sun" cx="12" cy="12" r="4.2"/><g class="rays"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g><path class="moon" d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/></svg></button>
-    <form id="login-form" novalidate>
-      <div class="eyebrow">acesso</div>
-      <h1 id="login-title">entrar</h1>
-      <p>Use o e-mail e a senha que o administrador cadastrou para você.</p>
-      <label class="field">E-mail<input name="email" type="email" autocomplete="username" inputmode="email" required></label>
-      <label class="field">Senha<span class="pass-wrap"><input name="password" type="password" autocomplete="current-password" required><button type="button" id="login-show" class="pass-toggle" aria-pressed="false">mostrar</button></span></label>
-      <p id="login-error" role="alert"></p>
-      <button class="primary login-submit" type="submit">entrar ↗</button>
-    </form>
-    <div id="login-blocked" hidden><div class="eyebrow">acesso pendente</div><h1>quase lá.</h1><p id="login-blocked-msg"></p><button type="button">sair</button></div>
-  </div>
-</section>
-<aside id="drawer" aria-label="Menu principal"><div class="aside-top"><a class="brand" href="#painel"><span class="mark" aria-hidden="true"><i></i><i></i></span><span class="brand-name"><b>dream</b>factory</span><em>facilities</em></a><button type="button" class="icon drawer-close" data-drawer="close" aria-label="Fechar menu">×</button><button type="button" class="side-collapse" data-side-toggle aria-controls="drawer" aria-expanded="true" aria-label="Recolher menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div><div class="nav-label">espaço de trabalho</div><nav id="nav" aria-label="Seções"></nav><div class="sidebar-foot"><span class="live" title="Conectado ao banco"></span><span class="foot-text"> Conectado ao banco<br><small>Saldos dos setores salvos no servidor</small></span></div></aside>
-<div class="scrim" data-drawer="close" aria-hidden="true"></div>
-<div class="workspace"><header id="topbar"><button type="button" class="burger" data-drawer="toggle" aria-controls="drawer" aria-expanded="false" aria-label="Abrir menu"><span></span><span></span><span></span></button><a class="brand brand--mini" href="#painel" aria-label="Facilities · início"><span class="mark" aria-hidden="true"><i></i><i></i></span><span class="brand-name"><b>dream</b>factory</span></a><div class="crumbs">Operações <span>/</span> <b>Facilities</b></div>
-  <div class="userbox">
-    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Usar tema escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="sun" cx="12" cy="12" r="4.2"/><g class="rays"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g><path class="moon" d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/></svg></button>
-    <a class="me" href="#perfis" aria-label="Meu acesso"><span class="avatar" id="me-avatar">DF</span><span class="me-text"><b id="me-name"></b><small id="me-role"></small></span></a>
-    <button type="button" class="logout" data-action="logout" aria-label="Sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg><span>sair</span></button>
-  </div></header><main id="app"></main><footer><span><b>dream</b>factory</span><span>Controle de estoque · facilities</span></footer></div>
-
-<dialog id="modal" data-lenis-prevent><form id="form"><div class="modal-head"><h2 id="modal-title"></h2><button type="button" id="close" class="icon" aria-label="Fechar">×</button></div><div id="fields"></div><p id="form-error" role="alert"></p><div class="modal-actions"><button type="button" id="cancel">Cancelar</button><button class="primary" type="submit">Salvar registro ↗</button></div></form></dialog><div id="toast" role="status"></div>
-<script src="vendor/gsap.min.js"></script><script src="vendor/ScrollTrigger.min.js"></script><script src="vendor/lenis.min.js"></script><script type="module" src="app.js"></script></body></html>
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0099ef"><title>Facilities · Controle de estoque</title><link rel="stylesheet" href="style.css"></head>
+<body><aside><a class="brand" href="#painel">dream<span>factory</span><i>FACILITIES</i></a><div class="nav-label">ESPAÇO DE TRABALHO</div><nav id="nav"></nav><div class="sidebar-foot"><span class="live"></span> Ambiente de aprendizagem<br><small>Dados de exemplo · salvos no navegador</small></div></aside>
+<div class="workspace"><header><div>Operações <span>/</span> <b>Facilities</b></div><label class="profile">Simular perfil <select id="role" aria-label="Perfil de acesso"><option value="admin">Admin</option><option value="editor">Editor</option><option value="leitor">Leitor</option></select><span class="avatar">DF</span></label></header><main id="app"></main><footer>dream factory <span>Controle de estoque · demonstração local</span></footer></div>
+<dialog id="modal"><form id="form"><div class="modal-head"><h2 id="modal-title"></h2><button type="button" id="close" class="icon" aria-label="Fechar">×</button></div><div id="fields"></div><p id="form-error" role="alert"></p><div class="modal-actions"><button type="button" id="cancel">Cancelar</button><button class="primary" type="submit">Salvar registro ↗</button></div></form></dialog><div id="toast" role="status"></div><script type="module" src="app.js"></script></body></html>
