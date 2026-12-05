@@ -1,0 +1,80 @@
+# Banco local do Facilities (somente desenvolvimento).
+# Usa as mesmas imagens do Supabase: Postgres + PostgREST (a API REST que o Supabase expõe em /rest/v1).
+#   docker compose up -d
+#   Postgres:  postgresql://postgres:postgres@127.0.0.1:54330/postgres
+#   API REST:  http://127.0.0.1:54331
+# Para recriar do zero (apaga os dados): docker compose down -v && docker compose up -d --build
+name: estoquefacilities
+
+services:
+  db:
+    build:
+      context: .
+      dockerfile: docker/db/Dockerfile
+    image: estoquefacilities-db:local
+    container_name: estoquefacilities-db
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:54330:5432"
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: 5432
+      POSTGRES_PORT: 5432
+      JWT_SECRET: local-only-jwt-secret-with-at-least-32-chars
+      JWT_EXP: 3600
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rest:
+    image: public.ecr.aws/supabase/postgrest:v16.6
+    container_name: estoquefacilities-rest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:54331:3000"
+    environment:
+      PGRST_DB_URI: postgres://authenticator:postgres@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: local-only-jwt-secret-with-at-least-32-chars
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+
+  auth:
+    image: public.ecr.aws/supabase/gotrue:v2.198.0
+    container_name: estoquefacilities-auth
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:54332:9999"
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://localhost:4173/auth/v1
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:postgres@db:5432/postgres
+      GOTRUE_SITE_URL: http://localhost:4173
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_JWT_SECRET: local-only-jwt-secret-with-at-least-32-chars
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_SMS_AUTOCONFIRM: "true"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+
+volumes:
+  db-data:
